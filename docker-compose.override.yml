@@ -1,0 +1,15 @@
+# Signal 加的服务。docker compose 会自动把这个文件和 docker-compose.yml 合起来用，
+# 这样 AIHOT 原文件不动，以后合并上游更新不冲突。
+services:
+  # RSSHub：把财联社、金十、微博等没有 RSS 的网站转成 RSS。
+  # AIHOT 在同一个 Docker 网络里用 http://rsshub:1200/... 读它（.env 里 PRIVATE_FEED_HOSTS=rsshub）。
+  rsshub:
+    image: diygod/rsshub:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      CACHE_TYPE: memory
+      CACHE_EXPIRE: "120"
+    # 只开在本机，方便你在浏览器里看 http://localhost:1200 ，外网和局域网访问不到。
+    ports:
+      - "127.0.0.1:1200:1200"

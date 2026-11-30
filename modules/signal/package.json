@@ -1,0 +1,14 @@
+{
+  "name": "@aihot/signal",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "@aihot/api": "*",
+    "@aihot/backend": "*",
+    "@aihot/contracts": "*",
+    "zod": "4.6.6"
+  }
+}

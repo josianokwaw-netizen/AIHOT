@@ -7,6 +7,10 @@ import { NavigationProgress } from "../../components/shell/Chrome";
 import type { AdminMe, AdminNavCounts } from "@aihot/contracts/admin";
 import { Toaster } from "../../features/admin/toast";
 import { adminGet } from "../../lib/admin.server";
+import { MODULES } from "@aihot/site/modules";
+
+/** The modules' admin pages (ModulePage.admin) without parameters, so the engine's sidebar links to them too. */
+const MODULE_NAV: AdminNavEntry[] = MODULES.flatMap((m) => (m.pages ?? []).flatMap((p) => ("layout" in p || !p.admin || p.path.includes(":") ? [] : [{ to: `/admin/${p.path}`, label: p.nav ?? p.path }])));
 
 interface AdminNavEntry {
   to: string;
@@ -51,6 +55,7 @@ const nav = (): Array<{ group: string; items: AdminNavEntry[] }> => [
       { to: "/admin/audit", label: "审计记录" },
     ],
   },
+  ...(MODULE_NAV.length ? [{ group: "扩展", items: MODULE_NAV }] : []),
 ];
 
 type Counts = Pick<Route.ComponentProps["loaderData"], "counts" | "countsKey">;
