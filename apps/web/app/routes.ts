@@ -41,8 +41,8 @@ export default [
   route("starred", "routes/starred.tsx"),
   route("agent", "routes/agent.tsx"),
   ...modulePages,
-  // The modules' admin pages (ModulePage.admin), for the admins a site module names, in their own back-office shell.
-  ...(adminPages.length ? [layout("routes/admin/module-layout.tsx", { id: "module-admin-layout" }, adminPages)] : []),
+  // Signal：模块的后台页（ModulePage.admin）和 AIHOT 自己的后台页放在同一个后台框架里，共用一条左侧菜单
+  // （原来单独套 routes/admin/module-layout.tsx，左侧只看得到模块自己的页）。
   route("admin/login", "routes/admin-login.tsx"),
   // A site without admin pages (null ADMIN settings) answers 404 here (the layout); signing in serves every site.
   layout("routes/admin/layout.tsx", { id: "admin-layout" }, [
@@ -58,6 +58,7 @@ export default [
     route("admin/selectbench", "routes/admin/selectbench.tsx"),
     route("admin/selectbench/:runId", "routes/admin/selectbench-run.tsx"),
     route("admin/settings", "routes/admin/settings.tsx"),
+    ...adminPages,
     route("admin/audit", "routes/admin/audit.tsx"),
   ]),
 ] satisfies RouteConfig;

@@ -122,7 +122,8 @@ export interface AdminSourceRow {
 export interface AdminSources {
   page: number;
   rows: AdminSourceRow[];
-  totals: { total: number; enabled: number; failing: number; degraded: number };
+  /** rss … other: how many sources each collecting tool has (Signal). */
+  totals: { total: number; enabled: number; failing: number; degraded: number; rss?: number; mediacrawler?: number; wechat?: number; other?: number };
   /** The uses the installed modules declare, by name: what the admin calls each. */
   useLabels: Record<string, string>;
 }

@@ -105,7 +105,7 @@ export function buildScoreInput(a: AnalyzeInputArticle): string {
     "请按系统规则评估以下单篇材料所代表的事件。只输出 attentionScore。",
     `【发布时间（北京时间）】\n${at ? a.publicationTime === undefined || a.publicationTime?.includes("T") ? scoreInputTime(at) : describePublicationTime(at, a.publicationTime) : "未知（收录时间不代表发布时间）"}`,
     `【标题】\n${a.title.trim()}`,
-    `【完整正文】\n${body.length > MAX_BODY_CHARS ? body.slice(0, MAX_BODY_CHARS) : body}`,
+    body.length > MAX_BODY_CHARS ? `【正文（前 ${MAX_BODY_CHARS} 字，后文未提供）】\n${body.slice(0, MAX_BODY_CHARS)}` : `【完整正文】\n${body}`,
   ].join("\n\n");
 }
 

@@ -9,3 +9,8 @@ apps/web/.react-router
 .git
 .github
 *.log
+
+# Signal：专用 Chrome 的登录资料和本机抓取程序，不进镜像
+signal-x/
+signal-api/
+signal-mc/

@@ -15,6 +15,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   return adminGet<AdminSources>(request, `/api/admin/sources${url.search}`);
 }
 
+const TOOL_NOTE: Record<string, string> = {
+  rss: "RSS 订阅，包括官方 RSS 和本机 RSSHub 转出来的（财联社、金十、雪球等）。AIHOT 自己定时去取。",
+  mediacrawler: "小红书、抖音、B 站、微博、知乎等，由本机 MediaCrawler 用专用 Chrome 慢慢看，再推进来。要抓的账号和搜索词在「抓取名单」里管。",
+  wechat: "微信公众号文章。",
+  other: "其他导入：SEC 公告脚本、X 专用 Chrome、网页列表，以及以后从别的工具导入的内容。",
+};
+
 export const meta: Route.MetaFunction = () => [{ title: `信源 · ${SITE.name} 后台` }];
 
 export default function Sources({ loaderData }: Route.ComponentProps) {
@@ -40,10 +47,22 @@ export default function Sources({ loaderData }: Route.ComponentProps) {
         <Stat label="失败" value={num(totals.failing)} tone={totals.failing ? "bad" : "ok"} />
         <Stat label="不稳定" value={num(totals.degraded)} tone={totals.degraded ? "warn" : undefined} />
       </div>
+      {/* Signal：按「用什么工具抓」分四类，其他 = SEC 脚本、X 专用 Chrome、网页列表和各种外部导入 */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-ui-caption-md text-ink-3">按工具：</span>
+        <FilterChips param="tool" options={[
+          { value: "", label: "全部", count: totals.total },
+          { value: "rss", label: "RSS", count: totals.rss ?? 0 },
+          { value: "mediacrawler", label: "MediaCrawler", count: totals.mediacrawler ?? 0 },
+          { value: "wechat", label: "微信公众号", count: totals.wechat ?? 0 },
+          { value: "other", label: "其他", count: totals.other ?? 0 },
+        ]} />
+      </div>
+      {TOOL_NOTE[sp.get("tool") ?? ""] && <p className="-mt-1 mb-3 text-ui-caption text-ink-3">{TOOL_NOTE[sp.get("tool") ?? ""]}</p>}
       <Card pad={false}>
         <div className="flex flex-col gap-3 border-b border-line p-3 lg:flex-row lg:items-center lg:justify-between">
           <Form method="get" className="flex w-full max-w-md gap-2" preventScrollReset>
-            {["kind", "health", "mode", "use"].map((k) => sp.get(k) && <input key={k} type="hidden" name={k} value={sp.get(k)!} />)}
+            {["tool", "kind", "health", "mode", "use"].map((k) => sp.get(k) && <input key={k} type="hidden" name={k} value={sp.get(k)!} />)}
             <Input name="q" defaultValue={sp.get("q") ?? ""} placeholder="名称、ID 或地址" aria-label="搜索信源" />
           </Form>
           <div className="flex flex-wrap items-center gap-3">

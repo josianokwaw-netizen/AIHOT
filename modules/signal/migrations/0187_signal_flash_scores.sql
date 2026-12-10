@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS signal_flash_scores (article_id text PRIMARY KEY, source_id text NOT NULL, score integer, level text NOT NULL, title text, reason text, tickers text[] NOT NULL DEFAULT '{}', model text, error text, created_at timestamptz NOT NULL DEFAULT now());

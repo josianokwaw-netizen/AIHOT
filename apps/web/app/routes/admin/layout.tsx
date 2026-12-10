@@ -15,6 +15,8 @@ const MODULE_NAV: AdminNavEntry[] = MODULES.flatMap((m) => (m.pages ?? []).flatM
 interface AdminNavEntry {
   to: string;
   label: string;
+  /** Other paths that light this entry up too (Signal: 提醒与反馈 covers both pages). */
+  also?: string[];
   /** The badge: one of the navigation counts. */
   count?: keyof AdminNavCounts;
   tone?: "bad" | "accent";
@@ -36,13 +38,19 @@ export const meta: Route.MetaFunction = () => [{ title: `${SITE.name} 后台` },
 
 export const headers: Route.HeadersFunction = () => ({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Accel-Buffering": "no" });
 
+// Signal：模块页面不再单独放「扩展」一组，和 AIHOT 自己的页面排在一起；读者反馈和提醒层合成「提醒与反馈」一项。
+const ALERTS = "/admin/signal/alerts";
+const moduleNav = MODULE_NAV.filter((i) => i.to !== ALERTS);
 const nav = (): Array<{ group: string; items: AdminNavEntry[] }> => [
   {
     group: "内容",
     items: [
       { to: "/admin/content", label: "内容诊断" },
       { to: "/admin/sources", label: "信源", count: "sources", tone: "bad" },
-      { to: "/admin/feedback", label: "反馈", count: "feedback", tone: "accent" },
+      ...moduleNav,
+      MODULE_NAV.some((i) => i.to === ALERTS)
+        ? { to: ALERTS, label: "提醒与反馈", also: ["/admin/feedback"], count: "feedback", tone: "accent" }
+        : { to: "/admin/feedback", label: "反馈", count: "feedback", tone: "accent" },
     ],
   },
   {
@@ -55,7 +63,6 @@ const nav = (): Array<{ group: string; items: AdminNavEntry[] }> => [
       { to: "/admin/audit", label: "审计记录" },
     ],
   },
-  ...(MODULE_NAV.length ? [{ group: "扩展", items: MODULE_NAV }] : []),
 ];
 
 type Counts = Pick<Route.ComponentProps["loaderData"], "counts" | "countsKey">;
@@ -71,12 +78,14 @@ function NavCount({ counts, countsKey, name, className }: Counts & { name: keyof
   );
 }
 
-function NavItem({ to, label, count, counts, countsKey, tone }: AdminNavEntry & Counts) {
+function NavItem({ to, label, count, counts, countsKey, tone, also }: AdminNavEntry & Counts) {
+  const { pathname } = useLocation();
+  const alsoActive = !!also?.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return (
     <NavLink
       to={to}
-      className={({ isActive }) =>
-        `flex items-center justify-between rounded-control px-3 py-[7px] text-ui-label-lg transition-colors ${isActive ? "bg-surface font-medium text-ink shadow-sm ring-1 ring-line" : "text-ink-3 hover:text-ink"}`
+      className={({ isActive: own }) => { const isActive = own || alsoActive; return (
+        `flex items-center justify-between rounded-control px-3 py-[7px] text-ui-label-lg transition-colors ${isActive ? "bg-surface font-medium text-ink shadow-sm ring-1 ring-line" : "text-ink-3 hover:text-ink"}`); }
       }
     >
       <span>{label}</span>
@@ -130,7 +139,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
           </div>
           <nav className="scrollbar-none flex gap-1 overflow-x-auto px-3 py-2">
             {flat.map((i) => {
-              const active = location.pathname === i.to || location.pathname.startsWith(`${i.to}/`);
+              const active = [i.to, ...(i.also ?? [])].some((t) => location.pathname === t || location.pathname.startsWith(`${t}/`));
               return (
                 <NavLink key={i.to} to={i.to} className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-ui-label ${active ? "bg-ink text-bg" : "text-ink-3"}`}>
                   {i.label}

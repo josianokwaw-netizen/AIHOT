@@ -13,8 +13,11 @@ import { promptText } from "./prompts.ts";
 export const PREFILTER_SYSTEM = promptText("prefilter");
 export const UNDERSTAND_SYSTEM = promptText("understand");
 
-/** A body longer than this is cut (whole bodies are sent; a few run past the context). */
-export const MAX_BODY_CHARS = 60_000;
+/** A body longer than this is cut (whole bodies are sent; a few run past the context).
+ * Signal: MODEL_BODY_CHARS in .env lowers it to save model cost (决策记录第 15 节, 1500). */
+export const MAX_BODY_CHARS = Number(process.env.MODEL_BODY_CHARS) || 60_000;
+/** Signal: the prefilter only needs the lead to decide PASS/BLOCK (PREFILTER_BODY_CHARS, 300). */
+const PREFILTER_BODY_CHARS = Number(process.env.PREFILTER_BODY_CHARS) || MAX_BODY_CHARS;
 const capBody = (s: string) => (s.length > MAX_BODY_CHARS ? s.slice(0, MAX_BODY_CHARS) : s);
 
 // Text helpers
@@ -113,7 +116,10 @@ export function renderContext(a: AnalyzeInputArticle, opts: { annotateQuoted?: b
 }
 
 /** The prefilter's user message: the context as a JSON string (the prompt was tuned on this form). */
-export const prefilterUser = (a: AnalyzeInputArticle) => JSON.stringify(renderContext(a));
+export const prefilterUser = (a: AnalyzeInputArticle) => {
+  const lead = (t: string | null | undefined) => (t && t.length > PREFILTER_BODY_CHARS ? t.slice(0, PREFILTER_BODY_CHARS) : t ?? null);
+  return JSON.stringify(renderContext(a.xPost ? a : { ...a, bodyText: lead(a.bodyText), excerpt: lead(a.excerpt) }));
+};
 
 /** No text beyond the title: no body, feed excerpt, post or quoted text. */
 export function missingEvidence(a: AnalyzeInputArticle): boolean {

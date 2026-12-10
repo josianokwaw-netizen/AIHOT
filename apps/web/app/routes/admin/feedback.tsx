@@ -7,6 +7,7 @@ import { adminGet } from "../../lib/admin.server";
 import { useAdminAction } from "../../features/admin/action";
 import { bj } from "../../features/admin/format";
 import { FEEDBACK_KIND, FEEDBACK_STATUS } from "../../features/admin/labels";
+import { AlertTabs } from "../../features/admin/alert-tabs";
 import { AdminPage, Badge, Button, Card, Empty, FilterChips, Input, Pager, ReasonDialog, Select, Textarea, Time } from "../../features/admin/ui";
 
 
@@ -126,7 +127,8 @@ export default function FeedbackAdmin({ loaderData }: Route.ComponentProps) {
   const { run } = useAdminAction();
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
-    <AdminPage title="反馈" subtitle={ADMIN?.feedbackNote}>
+    <AdminPage title="提醒与反馈" subtitle={ADMIN?.feedbackNote}>
+      <AlertTabs />
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex flex-col gap-2">
           <FilterChips

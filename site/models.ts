@@ -24,6 +24,11 @@ export const PRESETS: Record<string, ModelPreset> = {
     service: "deepseek", model: "deepseek-flash", baseUrlEnv: "DEEPSEEK_BASE_URL", apiKeyEnv: "DEEPSEEK_API_KEY",
     extra: { thinking: { type: "disabled" } }, jsonMode: true,
   },
+  // Signal：MiMo 打开思考，给打分、事件摘要、日报这几步用。
+  "mimo-v2.6-flash-think": {
+    service: "mimo", model: "mimo-v2.6-flash", baseUrlEnv: "XIAOMI_MIMO_BASE_URL", apiKeyEnv: "XIAOMI_MIMO_API_KEY",
+    extra: { thinking: { type: "enabled" } }, reasoningTokens: 4000, jsonMode: true,
+  },
   "deepseek-flash-think": {
     service: "deepseek", model: "deepseek-flash", baseUrlEnv: "DEEPSEEK_BASE_URL", apiKeyEnv: "DEEPSEEK_API_KEY", reasoningTokens: 4000, jsonMode: true,
   },

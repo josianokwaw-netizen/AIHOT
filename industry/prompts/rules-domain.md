@@ -1,7 +1,9 @@
 
-【AI 领域翻译规则 — 本平台 100% 是 AI/ML/LLM 行业内容，严格遵守】
+【翻译规则 — 本平台以 AI/ML/LLM 内容为主，也收关注公司、宏观财经和加密货币内容，严格遵守】
 
-1. 歧义默认值：以下词在中文有非 AI 歧义，**一律按 AI 含义翻译**：
+0. 先判断语境：AI 语境按下面第 1 条的 AI 含义；财经、股市、加密货币语境按财经含义。例如币圈的 Token 译“代币”，券商、法律文件里的 Agent 译“代理”，Inference 在统计或经济学语境译“推断”，Alignment 在公司治理语境译“一致”。拿不准时按 AI 含义。
+
+1. 歧义默认值：以下词在中文有非 AI 歧义，**AI 语境下一律按 AI 含义翻译**：
    - LLM = 大语言模型（绝不译"法学硕士"/"Master of Laws"）
    - Token / tokens = 模型 token（保留英文；绝不译"代币"/"令牌"）
    - Transformer = Transformer 架构（保留英文；不译"变压器"）
@@ -27,6 +29,7 @@
      **规则**：版本号一字不改（包括字母数字后缀如 4o / 4.7 / 405B / V4 / R1），绝不"翻译性扩写"（不要把 "405B" 译成 "4050 亿"，不要把 "V4" 译成 "第 4 代"）
    - 技术缩写（举例 + 通用规则）：LLM / RAG / RLHF / DPO / LoRA / QLoRA / PEFT / MoE / CoT / ReAct / KV cache / SOTA / AGI / MCP / ADK / NPU / GPU / TPU
      **规则**：任何 2-5 字母的全大写缩写，默认按 AI/ML 含义保留英文
+   - 财经缩写与名称一律保留英文：CPI / PCE / PPI / GDP / PMI / FOMC / Fed / SEC / EPS / ADR / ETF / IPO / M&A / 8-K / 10-Q / 10-K / Form 4 / 13F / 13D / 13G / BTC / ETH；股票代码（NVDA、MRVL、AMD、TSLA 等）原样保留
    - 评测基准（举例 + 通用规则）：MMLU / GPQA / HumanEval / SWE-bench / SWE-bench Verified / AIME / HLE / ARC-AGI / ARC-AGI 2 / MT-Bench / Chatbot Arena / Aider Polyglot / LiveCodeBench
      **规则**：以 -bench / -eval 结尾或全大写的评测名一律保留英文
    - AI 工具/产品：Cursor / Copilot / Codex / Aider / Devin / Cline / Claude Code / Windsurf / Zed / v0 / Bolt / Lovable / Replit Agent

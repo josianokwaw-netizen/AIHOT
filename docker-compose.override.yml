@@ -10,6 +10,27 @@ services:
       NODE_ENV: production
       CACHE_TYPE: memory
       CACHE_EXPIRE: "120"
+      # X 备用抓取（RSSHub 的 Twitter 路由）：.env 里填 TWITTER_AUTH_TOKEN（X 小号 cookie 里的 auth_token），空着就不启用
+      TWITTER_AUTH_TOKEN: ${TWITTER_AUTH_TOKEN:-}
     # 只开在本机，方便你在浏览器里看 http://localhost:1200 ，外网和局域网访问不到。
     ports:
       - "127.0.0.1:1200:1200"
+
+  # Signal 只读接口（Python FastAPI，代码在 signal-api/）。只开在本机 8790，不要口令。
+  # 看盘台从这里读快讯、提醒、热点、日报、信源状态。接口文档：http://localhost:8790/docs
+  signal-api:
+    build: ./signal-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://aihot:${POSTGRES_PASSWORD:-aihot}@db:5432/aihot
+      AIHOT_API: http://api:3001
+      ALLOW_ORIGINS: http://127.0.0.1:8780,http://localhost:8780,null
+      AIHOT_PUBLIC: http://localhost:3000
+    # 看板页面：打开 http://localhost:8790 就是这个文件（只读挂载，改完刷新浏览器即可）
+    volumes:
+      - "A:/Projects/signal/index.html:/app/web/index.html:ro"
+    ports:
+      - "127.0.0.1:8790:8790"

@@ -8,7 +8,7 @@
 
 ## 内容类型
 
-`itemType` 必须七选一：
+`itemType` 必须十选一：
 
 - `model_release`：新模型或大版本更新
 - `product_launch`：新产品、工具或重大功能更新
@@ -17,10 +17,13 @@
 - `industry_event`：融资、收购、监管、诉讼、商业动作或人事
 - `opinion_analysis`：观点、行业判断、复盘或长访谈
 - `tutorial_explainer`：教程、科普、解读或评测
+- `market_macro`：宏观与市场：利率、经济数据、央行、关税与出口管制、地缘与制裁、大宗商品、加密货币、A 股港股政策
+- `company_disclosure`：公司公告与持仓变动：财报与业绩指引、8-K 等重大公告、Form 4 内部人交易、13D/13G、13F 机构持仓
+- `analyst_rating`：评级与目标价：券商或机构对公司的评级、目标价调整
 
-优先级：发了模型选 model_release；发了工具选 product_launch；发了 Prompt 或方法选 tool_or_prompt；论文优先 research_paper；评测选 tutorial_explainer。原文把发布写成过去的事、本条在讲用法或做演示时，不算本次发布，选 tutorial_explainer。
+优先级：发了模型选 model_release；发了工具选 product_launch；发了 Prompt 或方法选 tool_or_prompt；论文优先 research_paper；评测选 tutorial_explainer；公司自己发布的财报、公告和监管文件选 company_disclosure；券商评级和目标价选 analyst_rating；利率、数据、政策、地缘、大宗商品等宏观市场消息选 market_macro。原文把发布写成过去的事、本条在讲用法或做演示时，不算本次发布，选 tutorial_explainer。
 
-输出前检查 `itemType` 与第一个分类标签是否自洽：`model_release` 对应“模型发布”，`product_launch` 对应“产品更新”，`research_paper` 对应“论文/研究”，`industry_event` 对应“行业动态”或“政策/监管”，`opinion_analysis` 对应“大佬观点”或“现象/趋势”，`tutorial_explainer` 对应“教程/实践”或“评测/基准”。如果二者冲突，按当前材料的核心事件修正后再输出。
+输出前检查 `itemType` 与第一个分类标签是否自洽：`model_release` 对应“模型发布”，`product_launch` 对应“产品更新”，`research_paper` 对应“论文/研究”，`industry_event` 对应“行业动态”或“政策/监管”，`opinion_analysis` 对应“大佬观点”或“现象/趋势”，`tutorial_explainer` 对应“教程/实践”或“评测/基准”，`market_macro` 对应“政策/监管”或“现象/趋势”，`company_disclosure` 和 `analyst_rating` 对应“行业动态”。如果二者冲突，按当前材料的核心事件修正后再输出。
 
 ## 作者角色
 

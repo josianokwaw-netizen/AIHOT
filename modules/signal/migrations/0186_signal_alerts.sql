@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS signal_alerts (id bigserial PRIMARY KEY, kind text NOT NULL, level text NOT NULL, title text NOT NULL, body text, url text, source_id text, article_id text, score integer, payload jsonb NOT NULL DEFAULT '{}', dedupe_key text UNIQUE, created_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz);

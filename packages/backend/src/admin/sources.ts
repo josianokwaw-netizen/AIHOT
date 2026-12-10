@@ -32,8 +32,18 @@ export interface SourceListFilters {
   mode?: string;
   /** A use of sources a module declares (sources/uses.ts). */
   use?: string;
+  /** Signal: which tool collects it (rss | mediacrawler | wechat | other), see TOOL_SQL. */
+  tool?: string;
   page?: number;
 }
+
+// Signal：信源按「用什么工具抓」分四类。MediaCrawler 和其他外部导入的信源由 Signal 模块建，带 signal:<工具> 标签。
+const IS_MC = sql`('signal:mediacrawler' = ANY(tags))`;
+const IS_RSS = sql`(kind = 'rss')`;
+const IS_WX = sql`(kind = 'mp_account')`;
+const toolWhere = (tool: string | undefined) =>
+  tool === "rss" ? IS_RSS : tool === "mediacrawler" ? IS_MC : tool === "wechat" ? IS_WX
+    : tool === "other" ? sql`(NOT ${IS_RSS} AND NOT ${IS_MC} AND NOT ${IS_WX})` : sql`true`;
 
 export async function listSources(f: SourceListFilters): Promise<BeforeJson<AdminSources>> {
   const page = Math.max(1, f.page ?? 1);
@@ -52,13 +62,16 @@ export async function listSources(f: SourceListFilters): Promise<BeforeJson<Admi
         AND (${f.mode ?? null}::text IS NULL OR participation_mode = ${f.mode ?? null})
         AND (${f.use ?? null}::text IS NULL OR ${f.use ?? null} = ANY(uses))
         AND (${f.enabled ?? null}::text IS NULL OR enabled = (${f.enabled ?? null} = 'true'))
+        AND ${toolWhere(f.tool)}
       ORDER BY enabled DESC, CASE health WHEN 'failing' THEN 0 WHEN 'degraded' THEN 1 ELSE 2 END, name, id
       LIMIT 100 OFFSET ${(page - 1) * 100}
     ) s
     ORDER BY s.enabled DESC, CASE s.health WHEN 'failing' THEN 0 WHEN 'degraded' THEN 1 ELSE 2 END, s.name, s.id`,
-    sql<{ total: number; enabled: number; failing: number; degraded: number }[]>`
+    sql<{ total: number; enabled: number; failing: number; degraded: number; rss: number; mediacrawler: number; wechat: number; other: number }[]>`
     SELECT count(*)::int AS total, count(*) FILTER (WHERE enabled)::int AS enabled,
-           count(*) FILTER (WHERE health = 'failing')::int AS failing, count(*) FILTER (WHERE health = 'degraded')::int AS degraded
+           count(*) FILTER (WHERE health = 'failing')::int AS failing, count(*) FILTER (WHERE health = 'degraded')::int AS degraded,
+           count(*) FILTER (WHERE ${toolWhere("rss")})::int AS rss, count(*) FILTER (WHERE ${toolWhere("mediacrawler")})::int AS mediacrawler,
+           count(*) FILTER (WHERE ${toolWhere("wechat")})::int AS wechat, count(*) FILTER (WHERE ${toolWhere("other")})::int AS other
     FROM sources`,
   ]);
   return { page, rows, totals, useLabels: useLabels() };
