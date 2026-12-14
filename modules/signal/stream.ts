@@ -2,12 +2,13 @@
 // 一张表里看，标出每条走到了哪一步：刚入库 → 预筛跳过 / 评分通过 / 评分拦下 / 出错。总控台和看盘台都从这里读。
 import { sql } from "@aihot/backend/db";
 
-export const TOOLS = ["rss", "rsshub", "json", "x", "mediacrawler", "mp", "other"] as const;
+export const TOOLS = ["rss", "rsshub", "json", "x", "mediacrawler", "video", "mp", "other"] as const;
 export type Tool = (typeof TOOLS)[number];
 const STATES = ["new", "skipped", "analyzed", "blocked", "failed"] as const;
 
 // 按信源判断是哪个工具抓的。
 const TOOL_SQL = sql`CASE
+  WHEN 'signal:video' = ANY(s.tags) THEN 'video'
   WHEN 'signal:mediacrawler' = ANY(s.tags) THEN 'mediacrawler'
   WHEN 'signal:x-cdp' = ANY(s.tags) THEN 'x'
   WHEN s.kind = 'rss' AND s.config->>'feedUrl' ILIKE '%rsshub%' THEN 'rsshub'

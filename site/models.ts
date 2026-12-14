@@ -44,6 +44,14 @@ export const PRESETS: Record<string, ModelPreset> = {
     service: "mimo", model: "mimo-v2.6-flash", baseUrlEnv: "XIAOMI_MIMO_BASE_URL", apiKeyEnv: "XIAOMI_MIMO_API_KEY",
     extra: { thinking: { type: "disabled" } }, jsonMode: true,
   },
+  // Signal 方案 B（2026-12-11）：本机 RTX 3070 上的 Ollama。地址、模型名、额外参数都从 .env 读：
+  // LOCAL_LLM_BASE_URL（容器里访问本机用 http://host.docker.internal:11434/v1）、LOCAL_LLM_API_KEY（随便填）、
+  // LOCAL_LLM_MODEL（如 qwen3:8b）、LOCAL_LLM_EXTRA_JSON（如 {"reasoning_effort":"none"} 关掉思考）。
+  // service 叫 local：budgets 表里没有这一行，所以不限次数（本地不花钱）。
+  "local": {
+    service: "local", model: process.env.LOCAL_LLM_MODEL || "qwen3:8b", baseUrlEnv: "LOCAL_LLM_BASE_URL", apiKeyEnv: "LOCAL_LLM_API_KEY",
+    extra: (() => { try { return JSON.parse(process.env.LOCAL_LLM_EXTRA_JSON || "{}"); } catch { return {}; } })(), jsonMode: true,
+  },
   "qwen3-vl-flash": {
     service: "dashscope", model: "qwen3-vl-flash", baseUrlEnv: "DASHSCOPE_BASE_URL", apiKeyEnv: "DASHSCOPE_API_KEY",
     extra: { enable_thinking: false }, jsonMode: false, vision: true,

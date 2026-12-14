@@ -1,5 +1,7 @@
 # 给 Agent 的说明
 
+> **Signal 改版：先读 [`docs/signal-codex-交接.md`](docs/signal-codex-交接.md)**（专用 Chrome、默认 MiMo、后台与前端改动、MediaCrawler、RSSHub、登录态、红线）。
+
 这是一个行业热点网站的框架：采集信源、用模型筛选和写作、归组事件、出日报周报月报，并通过网站、RSS、公开 API、Agent Markdown 和 MCP 对外提供。默认配置是一个 AI 行业的示例站。先读 README，再按任务读 `docs/` 里对应的文档。
 
 ## 最常见的任务：改成另一个行业

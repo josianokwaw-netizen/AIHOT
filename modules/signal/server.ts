@@ -9,6 +9,7 @@ import { authorized, unauthorized } from "@aihot/api/routes/ingest";
 import { ingestXTweets, reportXFailure, xTargets } from "./x.ts";
 import { ingestMcItems, mcTargets, reportMcFailure } from "./mc.ts";
 import { signalStream } from "./stream.ts";
+import { ingestVideoItems } from "./video.ts";
 import { getDashboardSettings, saveDashboardSettings } from "./settings.ts";
 import { FLASH_STEP, FLASH_USE, flashEnabled, listAlerts, listFlashScores, markAlertsRead, runFlash } from "./flash.ts";
 
@@ -36,6 +37,11 @@ export default {
     app.post("/api/signal/mc/items", async (req, reply) => {
       if (!authorized(req)) return unauthorized(reply);
       try { return await ingestMcItems(req.body); } catch (e) { return reply.code(400).send({ ok: false, error: String(e).slice(0, 300) }); }
+    });
+    // 视频转写（signal-video）：字幕稿入库
+    app.post("/api/signal/video/items", async (req, reply) => {
+      if (!authorized(req)) return unauthorized(reply);
+      try { return await ingestVideoItems(req.body); } catch (e) { return reply.code(400).send({ ok: false, error: String(e).slice(0, 300) }); }
     });
     app.post("/api/signal/mc/failure", async (req, reply) => (authorized(req) ? reportMcFailure(req.body) : unauthorized(reply)));
     // 信源汇总：所有工具（RSS / RSSHub / JSON / X / MediaCrawler / 公众号）入库的内容和处理状态。

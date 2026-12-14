@@ -202,7 +202,8 @@ async function afterFailure(articleId: string, revision: number, error: unknown)
 }
 
 export async function registerContentJobs(boss: PgBoss) {
-  await work(boss, QUEUES.analyze, { localConcurrency: 6, pollingIntervalSeconds: 2 }, ({ articleId, attemptTag }) => processArticle(articleId, { attemptTag }));
+  // 并发数可用 ANALYZE_CONCURRENCY 调（Signal 2026-12-10：模型单次 40–90 秒，6 篇同时处理太慢）
+  await work(boss, QUEUES.analyze, { localConcurrency: Math.max(1, Number(process.env.ANALYZE_CONCURRENCY) || 6), pollingIntervalSeconds: 2 }, ({ articleId, attemptTag }) => processArticle(articleId, { attemptTag }));
 }
 
 /**

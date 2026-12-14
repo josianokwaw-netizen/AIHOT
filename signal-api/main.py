@@ -96,7 +96,7 @@ CATS = ["模型", "投资 / 财经", "产品", "快讯", "行业", "自媒体选
 FIN_TAGS = {"财经", "关注公司", "公告", "持仓", "SEC", "研报"}
 TOOL_RE = __import__("re").compile(r"工具|插件|客户端|开源|GitHub|App\b|浏览器扩展|SDK|CLI", __import__("re").I)
 POLICY_RE = __import__("re").compile(r"关税|制裁|出口管制|监管|政策|地缘|冲突|战争|外交|选举|禁令|tariff|sanction|export control", __import__("re").I)
-TOOL_SQL = """CASE WHEN 'signal:mediacrawler' = ANY(s.tags) THEN 'mediacrawler' WHEN 'signal:x-cdp' = ANY(s.tags) OR 'X' = ANY(s.tags) THEN 'x'
+TOOL_SQL = """CASE WHEN 'signal:video' = ANY(s.tags) THEN 'video' WHEN 'signal:mediacrawler' = ANY(s.tags) THEN 'mediacrawler' WHEN 'signal:x-cdp' = ANY(s.tags) OR 'X' = ANY(s.tags) THEN 'x'
   WHEN s.kind = 'rss' AND s.config->>'feedUrl' ILIKE '%%rsshub%%' THEN 'rsshub' WHEN s.kind = 'rss' THEN 'rss'
   WHEN s.kind = 'json_list' THEN 'json' WHEN s.kind = 'mp_account' THEN 'mp' ELSE 'other' END"""
 PUBLIC_AIHOT = os.environ.get("AIHOT_PUBLIC", "http://localhost:3000")
@@ -115,6 +115,8 @@ PENDING_PLAIN = PENDING_OR_SCORED
 def _cats(r: dict) -> list[str]:
     if "SEC" in (r["source_tags"] or []):
         return ["投资 / 财经"]
+    if "signal:video" in (r["source_tags"] or []):
+        return ["自媒体选题"]
     out, tags, title = [], set(r["source_tags"] or []), r["title_zh"] or r["title"] or ""
     if r["category"] in AIHOT_CAT:
         out.append(AIHOT_CAT[r["category"]])
@@ -146,7 +148,7 @@ def _cat_sql(cat: str) -> tuple[str, list]:
     if cat == "X 动态":
         return f"({TOOL_SQL}) = 'x'", []
     if cat == "自媒体选题":
-        return f"({TOOL_SQL}) = 'mediacrawler'", []
+        return f"({TOOL_SQL}) IN ('mediacrawler', 'video')", []
     if cat == "工具":
         return f"{title} ~* %s", [TOOL_RE.pattern]
     if cat == "政策 / 地缘":
@@ -165,9 +167,10 @@ def _metrics(raw: dict | None) -> dict:
 ITEM_SQL = f"""SELECT a.id, a.title, a.url, a.author, a.published_at, a.discovered_at, a.processing_state AS state,
   left(coalesce(nullif(a.excerpt, ''), a.body_text, ''), 400) AS excerpt, (coalesce(a.body_text, '') <> '') AS has_body,
   a.media, a.raw, s.id AS source_id, s.name AS source_name, s.tags AS source_tags, {TOOL_SQL} AS tool,
-  an.category, an.tags, an.score::float AS score, an.selected, an.title_zh, an.summary_zh, an.reason_zh
+  an.category, an.tags, an.score::float AS score, an.selected, an.title_zh, an.summary_zh, an.reason_zh, an.subjects,
+  (SELECT story_id FROM publications p WHERE p.article_id = a.id) AS story_id
   FROM articles a JOIN sources s ON s.id = a.source_id
-  LEFT JOIN LATERAL (SELECT category, tags, score, selected, title_zh, summary_zh, reason_zh FROM analyses
+  LEFT JOIN LATERAL (SELECT category, tags, score, selected, title_zh, summary_zh, reason_zh, subjects FROM analyses
     WHERE article_id = a.id ORDER BY id DESC LIMIT 1) an ON true"""
 
 
@@ -191,7 +194,7 @@ def _shape(r: dict) -> dict:
         "url": r["url"], "aihotUrl": f"{PUBLIC_AIHOT}/items/{r['id']}", "hasBody": r["has_body"],
         "source": {"id": r["source_id"], "name": r["source_name"], "tags": r["source_tags"]}, "tool": r["tool"],
         "author": r["author"], "publishedAt": r["published_at"], "discoveredAt": r["discovered_at"],
-        "state": "notice" if sec else "scored" if (r["state"] == "analyzed" and r["score"] is not None) else "pending", "score": r["score"], "selected": r["selected"],
+        "state": "notice" if sec else "video" if "signal:video" in (r["source_tags"] or []) else "scored" if (r["state"] == "analyzed" and r["score"] is not None) else "pending", "score": r["score"], "selected": r["selected"],
         "aihotCategory": r["category"], "categories": _cats(r), "tags": r["tags"] or [],
         "images": imgs, "metrics": _metrics(r["raw"]),
     }
@@ -200,13 +203,17 @@ def _shape(r: dict) -> dict:
 @app.get("/api/items", summary="全部内容：类别、工具、状态、搜索；带推荐理由、作者、配图、互动数")
 def items(category: str | None = None, tool: str | None = None, q_: str | None = Query(None, alias="q", max_length=100),
           scored: bool = True, before: datetime | None = None, hours: int = Query(168, ge=1, le=24 * 60),
-          limit: int = Query(60, ge=1, le=200)):
-    """scored=true 只给打过分且通过的（analyzed）；false 时也给待处理的（new），预筛跳过 / 拦下 / 出错的永远不给。"""
+          limit: int = Query(60, ge=1, le=200), sort: str = Query("time", pattern="^(time|score)$"),
+          offset: int = Query(0, ge=0, le=5000), selected: bool = False):
+    """sort=time 按入库时间倒序（翻页用 before）；sort=score 按分数从高到低（翻页用 offset，没分的 SEC 公告排最后）。
+    scored=true 只给打过分且通过的（analyzed）；false 时也给待处理的（new），预筛跳过 / 拦下 / 出错的永远不给。"""
     where, args = ["a.discovered_at > now() - make_interval(hours => %s)"], [hours]
     # SEC 公告不打分，直接进「投资 / 财经」（用户 2026-12-10）
-    where.append(f"(('SEC' = ANY(s.tags)) OR ({SCORED if scored else PENDING_OR_SCORED} AND s.participation_mode <> 'isolated'))")
+    where.append(f"(('SEC' = ANY(s.tags) OR 'signal:video' = ANY(s.tags)) OR ({SCORED if scored else PENDING_OR_SCORED} AND s.participation_mode <> 'isolated'))")
     if before:
         where.append("a.discovered_at < %s"); args.append(before)
+    if selected:  # 日报顶部「精选」：AIHOT 判为入选的
+        where.append("an.selected IS TRUE")
     if tool:
         where.append(f"({TOOL_SQL}) = %s"); args.append(tool)
     if q_ and len(q_.strip()) >= 2:
@@ -214,13 +221,24 @@ def items(category: str | None = None, tool: str | None = None, q_: str | None =
     if category:
         cond, cargs = _cat_sql(category)
         where.append(cond); args += cargs
-    rows = q(f"{ITEM_SQL} WHERE {' AND '.join(where)} ORDER BY a.discovered_at DESC LIMIT %s", *args, limit)
+    if selected:
+        # 精选：同一事件（AIHOT 的 story）只留分最高的一条；同一家公司最多一条，免得一屏都是同一件事
+        rows, seen = [], set()
+        for r in q(f"{ITEM_SQL} WHERE {' AND '.join(where)} ORDER BY an.score DESC NULLS LAST, a.discovered_at DESC LIMIT %s", *args, limit * 8):
+            keys = {f"story:{r['story_id'] or r['id']}"} | {f"subj:{x}" for x in (r["subjects"] or [])}
+            if not keys & seen:
+                seen |= keys; rows.append(r)
+        rows = rows[:limit]
+    elif sort == "score":
+        rows = q(f"{ITEM_SQL} WHERE {' AND '.join(where)} ORDER BY an.score DESC NULLS LAST, a.discovered_at DESC LIMIT %s OFFSET %s", *args, limit, offset)
+    else:
+        rows = q(f"{ITEM_SQL} WHERE {' AND '.join(where)} ORDER BY a.discovered_at DESC LIMIT %s", *args, limit)
     out = [_shape(r) for r in rows]
     counts = q(f"""SELECT {TOOL_SQL} AS tool, count(*)::int AS n FROM articles a JOIN sources s ON s.id = a.source_id
       WHERE a.discovered_at > now() - make_interval(hours => %s)
-      AND ('SEC' = ANY(s.tags) OR ({SCORED_PLAIN if scored else PENDING_PLAIN} AND s.participation_mode <> 'isolated')) GROUP BY 1""", hours)
+      AND ('SEC' = ANY(s.tags) OR 'signal:video' = ANY(s.tags) OR ({SCORED_PLAIN if scored else PENDING_PLAIN} AND s.participation_mode <> 'isolated')) GROUP BY 1""", hours)
     return {"categories": CATS, "tools": {c["tool"]: c["n"] for c in counts}, "items": out,
-            "next": out[-1]["discoveredAt"] if len(out) == limit else None}
+            "next": (out[-1]["discoveredAt"] if sort == "time" else offset + limit) if len(out) == limit else None}
 
 
 @app.get("/api/items/{item_id}", summary="单条内容，带全文")

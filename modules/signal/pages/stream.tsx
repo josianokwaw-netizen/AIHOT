@@ -28,7 +28,7 @@ export async function loader({ request }: { request: Request }) {
 
 export const meta = () => [{ title: "信源汇总 · 后台" }];
 
-const TOOL: Record<Tool, string> = { rss: "RSS", rsshub: "RSSHub", json: "JSON 列表", x: "X", mediacrawler: "MediaCrawler", mp: "公众号", other: "其他" };
+const TOOL: Record<Tool, string> = { rss: "RSS", rsshub: "RSSHub", json: "JSON 列表", x: "X", mediacrawler: "MediaCrawler", video: "视频转写", mp: "公众号", other: "其他" };
 const STATE: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "muted" | "info" | "accent" }> = {
   new: { label: "待处理", tone: "info" },
   skipped: { label: "预筛跳过", tone: "muted" },
